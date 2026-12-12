@@ -19,6 +19,7 @@ data/warehouse/*
 dbt_project/target/
 dbt_project/logs/
 dbt_project/dbt_packages/
+dbt_project/.user.yml
 
 # IDEs y sistema
 .spyproject/

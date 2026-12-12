@@ -111,3 +111,62 @@ class CategoryRankingResponse(BaseModel):
 
     count: int
     items: list[CategoryRankingItem]
+
+
+class StateMetricItem(BaseModel):
+    """Desempeno comercial y logistico por estado de Brasil."""
+
+    state: str
+    state_name: str
+    latitude: float
+    longitude: float
+    total_orders: int
+    delivered_orders: int
+    total_revenue: float
+    avg_ticket: float
+    late_delivery_pct: float
+    avg_delivery_days: float | None = None
+    avg_review_score: float | None = None
+
+
+class StateMetricResponse(BaseModel):
+    """Distribucion geografica de ventas y entregas por estado."""
+
+    count: int
+    items: list[StateMetricItem]
+
+
+class PaymentMethodItem(BaseModel):
+    """Participacion de cada medio de pago principal."""
+
+    payment_type: str
+    total_orders: int
+    total_revenue: float
+    share_pct: float
+    avg_ticket: float
+    avg_installments: float
+
+
+class PaymentSummaryResponse(BaseModel):
+    """Resumen por medio de pago."""
+
+    count: int
+    items: list[PaymentMethodItem]
+
+
+class LayerTableInfo(BaseModel):
+    """Metadatos de una tabla o vista dentro del Data Warehouse."""
+
+    schema_name: str
+    table_name: str
+    table_type: str
+    row_count: int
+
+
+class WarehouseArchitectureResponse(BaseModel):
+    """Inventario en vivo de las capas Bronce (raw), Plata (staging) y Oro (marts)."""
+
+    database_path: str
+    bronze: list[LayerTableInfo]
+    silver: list[LayerTableInfo]
+    gold: list[LayerTableInfo]

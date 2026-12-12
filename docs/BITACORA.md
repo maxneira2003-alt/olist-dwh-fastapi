@@ -21,3 +21,14 @@
 - **Plata y Oro (`dbt build`):** **`PASS=61 WARN=0 ERROR=0`** (6 vistas staging + 5 tablas marts + 50 tests SQL en `3.06s`).
 - **KPIs servidos por FastAPI (`/kpis/resumen`):** `500` órdenes (`441` entregadas, `27` canceladas), ingresos totales `156.542,05`, ticket promedio `313,08`, tasa de atraso `16.78 %`, calificación media `3.86 / 5`.
 - **Calidad y pruebas:** `ruff format --check .`, `ruff check .`, `pytest -v` (100 % offline sobre `tmp_path` y `TestClient`) y verificación visual de Swagger UI (`/docs`) en navegador.
+
+---
+
+## 2026-12-12 – Incorporación del Dashboard Ejecutivo `Olist Commerce BI`
+
+### Lo implementado
+1. **Nuevos endpoints analíticos en `src/olist_dwh/api/main.py`:** `GET /geografia/estados`, `GET /pagos/resumen` y `GET /warehouse/arquitectura`, manteniendo consultas exclusivamente `read_only=True`.
+2. **Interfaz visual `Olist Commerce BI` (`src/olist_dwh/api/static/`):** servida directamente desde FastAPI en `GET /` (sin dependencias Python adicionales ni servidores extra) con diseño editorial cálido (esmeralda/terracota/marfil) dividido en 2 vistas:
+   - **Panel Ejecutivo de Ventas:** filtros globales de fecha, 5 KPIs, evolución diaria ingresos/órdenes, donut de medios de pago, top categorías por ingresos/rating y mapa logístico de Brasil por estado.
+   - **Data Warehouse & Explorador de Órdenes:** monitor Medallion en vivo (`raw` → `staging` → `marts`) con conteos reales desde DuckDB y tabla paginada filtrable por estado y atraso.
+3. **Verificación completa:** `ruff`, `pytest` (8/8 en verde sin advertencias) y validación visual en vivo en navegador de ambas pestañas.

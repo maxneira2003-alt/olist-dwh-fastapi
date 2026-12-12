@@ -57,7 +57,7 @@ def build_uvicorn_command(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Levanta la API REST Olist DWH en FastAPI y abre Swagger /docs."
+        description="Levanta Olist Commerce BI + API REST FastAPI y abre el navegador."
     )
     parser.add_argument("--host", default="127.0.0.1", help="Host de escucha.")
     parser.add_argument("--port", type=int, default=8000, help="Puerto de escucha.")
@@ -73,17 +73,22 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    dashboard_url = f"http://{args.host}:{args.port}/"
     docs_url = f"http://{args.host}:{args.port}/docs"
     if _is_port_open(args.host, args.port):
-        print(f"La API ya parece estar escuchando en {docs_url}")
+        print(
+            f"Olist Commerce BI ya esta escuchando en {dashboard_url} (Swagger: {docs_url})"
+        )
         if not args.no_browser:
-            webbrowser.open(docs_url)
+            webbrowser.open(dashboard_url)
         return
 
     env = os.environ.copy()
     env["PYTHONPATH"] = str(PROJECT_ROOT / "src")
     cmd = build_uvicorn_command(host=args.host, port=args.port, reload=args.reload)
-    print(f"Iniciando FastAPI en {docs_url} (Ctrl + C para detener)...")
+    print(
+        f"Iniciando Olist Commerce BI en {dashboard_url} (Swagger: {docs_url}) — Ctrl + C para detener..."
+    )
 
     proc = subprocess.Popen(cmd, cwd=str(PROJECT_ROOT), env=env)
     try:
@@ -92,7 +97,7 @@ def main() -> None:
                 sys.exit(proc.returncode or 1)
             if _is_port_open(args.host, args.port):
                 if not args.no_browser:
-                    webbrowser.open(docs_url)
+                    webbrowser.open(dashboard_url)
                 break
             time.sleep(0.25)
         proc.wait()

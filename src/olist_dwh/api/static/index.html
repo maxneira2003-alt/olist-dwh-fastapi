@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olist Commerce BI — Mini Data Warehouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">OL</div>
+        <div>
+          <div class="brand-title">Olist Commerce BI</div>
+          <div class="brand-subtitle">Mini Data Warehouse · DuckDB + dbt-core + FastAPI</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="health-pill" class="pill pill-loading">Conectando API...</span>
+        <button id="btn-refresh" class="btn btn-secondary" type="button">Actualizar</button>
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-primary">Swagger /docs ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Barra de navegacion y filtros globales -->
+    <section class="control-bar">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="panel-ventas" role="tab" aria-selected="true">
+          Panel Ejecutivo de Ventas
+        </button>
+        <button class="tab-btn" data-tab="panel-dwh" role="tab" aria-selected="false">
+          Data Warehouse &amp; Explorador de Órdenes
+        </button>
+      </div>
+
+      <div class="date-controls">
+        <div class="quick-pills">
+          <button class="chip active" data-range="all" type="button">Todo el período</button>
+          <button class="chip" data-range="60" type="button">Últimos 60d</button>
+          <button class="chip" data-range="30" type="button">Últimos 30d</button>
+        </div>
+        <div class="date-inputs">
+          <label>
+            <span>Desde</span>
+            <input id="input-start-date" type="date" />
+          </label>
+          <label>
+            <span>Hasta</span>
+            <input id="input-end-date" type="date" />
+          </label>
+          <button id="btn-apply-dates" class="btn btn-teal" type="button">Filtrar</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- PESTAÑA 1: PANEL EJECUTIVO DE VENTAS -->
+    <section id="panel-ventas" class="tab-panel active">
+      <div class="kpi-grid">
+        <article class="kpi-card kpi-featured">
+          <div class="kpi-label">INGRESOS TOTALES</div>
+          <div id="kpi-revenue" class="kpi-value">—</div>
+          <div id="kpi-revenue-sub" class="kpi-sub">Cargando desde /kpis/resumen...</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">ÓRDENES PROCESADAS</div>
+          <div id="kpi-orders" class="kpi-value">—</div>
+          <div id="kpi-orders-sub" class="kpi-sub">—</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">TICKET PROMEDIO</div>
+          <div id="kpi-ticket" class="kpi-value">—</div>
+          <div class="kpi-sub">Valor medio por orden (precio + flete)</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">ENTREGAS ATRASADAS</div>
+          <div id="kpi-late" class="kpi-value">—</div>
+          <div id="kpi-late-sub" class="kpi-sub">Sobre órdenes entregadas</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">SATISFACCIÓN MEDIA</div>
+          <div id="kpi-rating" class="kpi-value">—</div>
+          <div class="kpi-sub">Calificación de reseñas (1 a 5 ★)</div>
+        </article>
+      </div>
+
+      <div class="grid-2-1">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Evolución diaria de ingresos y volumen</h2>
+              <p>Serie temporal servida en vivo desde <code>GET /kpis/diario</code></p>
+            </div>
+            <span class="endpoint-badge">marts.mart_daily_kpis</span>
+          </div>
+          <div id="chart-daily" class="chart-box"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Medios de pago</h2>
+              <p>Participación por ingresos desde <code>GET /pagos/resumen</code></p>
+            </div>
+            <span class="endpoint-badge">marts.fct_orders</span>
+          </div>
+          <div id="chart-payments" class="chart-box"></div>
+        </article>
+      </div>
+
+      <div class="grid-1-1">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Top categorías por ingresos y rating</h2>
+              <p>Color por satisfacción media · <code>GET /categorias/top</code></p>
+            </div>
+            <span class="endpoint-badge">marts.mart_category_kpis</span>
+          </div>
+          <div id="chart-categories" class="chart-box-tall"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Mapa logístico de Brasil por estado</h2>
+              <p>Tamaño = ingresos · Color = tasa de atraso · <code>GET /geografia/estados</code></p>
+            </div>
+            <span class="endpoint-badge">marts.fct_orders</span>
+          </div>
+          <div id="chart-map" class="chart-box-tall"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: ARQUITECTURA DWH Y EXPLORADOR DE ÓRDENES -->
+    <section id="panel-dwh" class="tab-panel">
+      <div class="card lineage-hero">
+        <div class="lineage-head">
+          <div>
+            <h2>Arquitectura Medallion en vivo (DuckDB + dbt-core)</h2>
+            <p>Conteo real de tablas y filas leído desde <code>GET /warehouse/arquitectura</code> · Validado con <strong>50 tests declarativos SQL</strong> en <code>dbt build</code>.</p>
+          </div>
+          <span id="db-path-chip" class="endpoint-badge">data/warehouse/olist.duckdb</span>
+        </div>
+
+        <div class="medallion-grid">
+          <div class="layer-box layer-bronze">
+            <div class="layer-title">
+              <span class="layer-dot bronze-dot"></span>
+              Capa Bronce · <code>raw.*</code>
+            </div>
+            <p class="layer-desc">Ingesta idempotente desde los 6 CSV de Olist (<code>ingest.py</code>).</p>
+            <ul id="list-bronze" class="layer-list"></ul>
+          </div>
+
+          <div class="layer-box layer-silver">
+            <div class="layer-title">
+              <span class="layer-dot silver-dot"></span>
+              Capa Plata · <code>staging.*</code>
+            </div>
+            <p class="layer-desc">Vistas SQL limpias, tipadas y deduplicadas en <code>dbt-core</code>.</p>
+            <ul id="list-silver" class="layer-list"></ul>
+          </div>
+
+          <div class="layer-box layer-gold">
+            <div class="layer-title">
+              <span class="layer-dot gold-dot"></span>
+              Capa Oro · <code>marts.*</code>
+            </div>
+            <p class="layer-desc">Esquema estrella y Data Marts servidos en modo <code>read_only</code>.</p>
+            <ul id="list-gold" class="layer-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <article class="card orders-card">
+        <div class="orders-toolbar">
+          <div>
+            <h2>Explorador de órdenes (Capa Oro)</h2>
+            <p>Consulta paginada en vivo: <code id="orders-endpoint-preview">GET /ordenes</code></p>
+          </div>
+
+          <div class="orders-filters">
+            <select id="filter-status" aria-label="Estado de orden">
+              <option value="">Todos los estados</option>
+              <option value="delivered">Entregadas (delivered)</option>
+              <option value="canceled">Canceladas (canceled)</option>
+              <option value="shipped">Enviadas (shipped)</option>
+              <option value="processing">Procesando (processing)</option>
+              <option value="invoiced">Facturadas (invoiced)</option>
+            </select>
+
+            <select id="filter-late" aria-label="Cumplimiento de entrega">
+              <option value="">Todas las entregas</option>
+              <option value="true">Solo atrasadas</option>
+              <option value="false">Solo a tiempo / sin atraso</option>
+            </select>
+
+            <button id="btn-filter-orders" class="btn btn-teal" type="button">Aplicar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>Orden</th>
+                <th>Fecha</th>
+                <th>Ubicación</th>
+                <th>Estado</th>
+                <th>Cumplimiento</th>
+                <th class="num">Ítems</th>
+                <th class="num">Total (R$)</th>
+                <th>Pago</th>
+                <th class="num">Entrega (días)</th>
+                <th class="num">Reseña</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody">
+              <tr><td colspan="10" class="empty-cell">Cargando órdenes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="orders-counter" class="muted">—</span>
+          <div class="pagination-actions">
+            <button id="btn-prev-page" class="btn btn-secondary" type="button">← Anterior</button>
+            <button id="btn-next-page" class="btn btn-secondary" type="button">Siguiente →</button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Olist Commerce BI · Proyecto Nivel 3 (DuckDB + dbt-core + FastAPI) ·
+    <a href="/docs" target="_blank" rel="noopener">Explorar API en Swagger UI</a> ·
+    <a href="/health" target="_blank" rel="noopener">/health</a>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
