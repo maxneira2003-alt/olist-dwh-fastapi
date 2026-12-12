@@ -1,6 +1,6 @@
 # olist-dwh-fastapi — Mini Data Warehouse (DuckDB + dbt-core + FastAPI)
 
-Proyecto local y reproducible de **Ingeniería de Datos moderna (*Analytics Engineering + Data Serving*)** que construye un **Mini Data Warehouse por capas (Bronce → Plata → Oro)** sobre datos transaccionales de e-commerce con el esquema oficial de **Olist** usando **DuckDB** y **dbt-core (`dbt-duckdb`)**, valida la calidad de los datos mediante **50 pruebas declarativas en SQL** y expone los indicadores de negocio mediante una **API REST en FastAPI** documentada en Swagger (`/docs`), incluyendo un `Dockerfile` liviano opcional.
+Proyecto local y reproducible de **Ingeniería de Datos moderna (*Analytics Engineering + Data Serving*)** que construye un **Mini Data Warehouse por capas (Bronce → Plata → Oro)** sobre datos transaccionales de e-commerce con el esquema oficial de **Olist** usando **DuckDB** y **dbt-core (`dbt-duckdb`)**, valida la calidad de los datos mediante **50 pruebas declarativas en SQL** y expone tanto una **API REST en FastAPI (`/docs`)** como un **Dashboard Ejecutivo interactivo (`Olist Commerce BI`)** servido directamente desde la misma aplicación en `http://127.0.0.1:8000/`.
 
 > **Stack principal:** Python 3.12 · DuckDB · dbt-core · dbt-duckdb · FastAPI · Pydantic · Uvicorn · Pandas · Pytest · Ruff · Docker (opcional)
 
@@ -47,15 +47,21 @@ flowchart LR
 
 ---
 
-## Endpoints de la API REST (`/docs`)
+## Endpoints de la API REST (`/docs`) y Dashboard BI (`/`)
+
+Al abrir **http://127.0.0.1:8000/** se carga **Olist Commerce BI** (tema editorial cálido con 2 vistas: *Panel Ejecutivo de Ventas* y *Data Warehouse & Explorador de Órdenes*), consumiendo en vivo todos los endpoints de la API:
 
 | Método | Endpoint | Descripción | Parámetros clave |
 | --- | --- | --- | --- |
+| `GET` | `/` (y `/dashboard`) | Interfaz web interactiva **Olist Commerce BI** con KPIs, gráficos Plotly, mapa de Brasil y explorador de órdenes. | — |
 | `GET` | `/health` | Verifica estado del servicio, tablas `marts` y total de órdenes en DuckDB. | — |
 | `GET` | `/kpis/resumen` | KPIs globales (órdenes, ingresos, ticket promedio, % atrasos, rating medio). | `start_date`, `end_date` |
 | `GET` | `/kpis/diario` | Serie temporal diaria desde `marts.mart_daily_kpis`. | `start_date`, `end_date`, `limit` |
 | `GET` | `/ordenes` | Listado paginado de `marts.fct_orders` con filtros combinables. | `status`, `is_late`, `start_date`, `end_date`, `limit`, `offset` |
 | `GET` | `/categorias/top` | Ranking de categorías de producto por ingresos y volumen vendido. | `limit` |
+| `GET` | `/geografia/estados` | Ingresos, entregas y tasa de atraso por estado de Brasil con coordenadas. | `start_date`, `end_date` |
+| `GET` | `/pagos/resumen` | Participación de ingresos y cuotas promedio por medio de pago. | `start_date`, `end_date` |
+| `GET` | `/warehouse/arquitectura` | Inventario en vivo de tablas y filas por capa (`raw`, `staging`, `marts`). | — |
 
 ---
 
@@ -109,7 +115,7 @@ dbt build --project-dir dbt_project --profiles-dir dbt_project
   python run_api.py
   ```
 
-Luego abre **http://127.0.0.1:8000/docs** en tu navegador y prueba cada endpoint con el botón **Try it out**.
+Luego abre **http://127.0.0.1:8000/** para ver el **Dashboard Olist Commerce BI** (o **http://127.0.0.1:8000/docs** para probar Swagger UI).
 
 ### 3. Reemplazar por los datos reales de Olist (Kaggle)
 

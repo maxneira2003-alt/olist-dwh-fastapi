@@ -1,4 +1,4 @@
-"""Pruebas offline de todos los endpoints REST de FastAPI sobre DuckDB temporal."""
+"""Pruebas offline del Dashboard BI y todos los endpoints FastAPI sobre DuckDB temporal."""
 
 from __future__ import annotations
 
@@ -14,10 +14,18 @@ from run_api import build_uvicorn_command
 
 
 def _create_mock_marts_db(db_path: Path) -> None:
-    """Crea un DuckDB minimo con esquema marts para probar FastAPI de forma aislada."""
+    """Crea un DuckDB minimo con esquemas raw, staging y marts para pruebas aisladas."""
     con = duckdb.connect(str(db_path))
     try:
+        con.execute("CREATE SCHEMA raw;")
+        con.execute("CREATE SCHEMA staging;")
         con.execute("CREATE SCHEMA marts;")
+        con.execute("CREATE TABLE raw.orders (order_id VARCHAR);")
+        con.execute("INSERT INTO raw.orders VALUES ('ord_1'), ('ord_2'), ('ord_3');")
+        con.execute(
+            "CREATE VIEW staging.stg_orders AS SELECT order_id FROM raw.orders;"
+        )
+
         con.execute(
             """
             CREATE TABLE marts.fct_orders (
@@ -32,6 +40,7 @@ def _create_mock_marts_db(db_path: Path) -> None:
                 freight_amount DOUBLE,
                 total_amount DOUBLE,
                 primary_payment_type VARCHAR,
+                max_installments INTEGER,
                 review_score DOUBLE,
                 delivery_days DOUBLE,
                 is_late_delivery BOOLEAN
@@ -41,9 +50,9 @@ def _create_mock_marts_db(db_path: Path) -> None:
         con.execute(
             """
             INSERT INTO marts.fct_orders VALUES
-                ('ord_1', 'cust_1', 'sao paulo', 'SP', 'delivered', DATE '2025-10-01', 1, 100.0, 20.0, 120.0, 'credit_card', 5.0, 5.5, FALSE),
-                ('ord_2', 'cust_2', 'rio de janeiro', 'RJ', 'delivered', DATE '2025-10-02', 2, 200.0, 30.0, 230.0, 'boleto', 2.0, 16.0, TRUE),
-                ('ord_3', 'cust_3', 'curitiba', 'PR', 'canceled', DATE '2025-10-03', 1, 80.0, 15.0, 95.0, 'voucher', 1.0, NULL, FALSE);
+                ('ord_1', 'cust_1', 'sao paulo', 'SP', 'delivered', DATE '2025-10-01', 1, 100.0, 20.0, 120.0, 'credit_card', 3, 5.0, 5.5, FALSE),
+                ('ord_2', 'cust_2', 'rio de janeiro', 'RJ', 'delivered', DATE '2025-10-02', 2, 200.0, 30.0, 230.0, 'boleto', 1, 2.0, 16.0, TRUE),
+                ('ord_3', 'cust_3', 'curitiba', 'PR', 'canceled', DATE '2025-10-03', 1, 80.0, 15.0, 95.0, 'voucher', 1, 1.0, NULL, FALSE);
             """
         )
         con.execute(
@@ -102,10 +111,15 @@ def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(app)
 
 
-def test_root_and_health(api_client: TestClient) -> None:
-    root_resp = api_client.get("/")
-    assert root_resp.status_code == 200
-    assert root_resp.json()["docs"] == "/docs"
+def test_dashboard_api_info_and_health(api_client: TestClient) -> None:
+    dash = api_client.get("/")
+    assert dash.status_code == 200
+    assert "text/html" in dash.headers["content-type"]
+    assert "Olist Commerce BI" in dash.text
+
+    api_meta = api_client.get("/api")
+    assert api_meta.status_code == 200
+    assert api_meta.json()["docs"] == "/docs"
 
     resp = api_client.get("/health")
     assert resp.status_code == 200
@@ -134,7 +148,9 @@ def test_summary_kpis_and_date_filters(api_client: TestClient) -> None:
     assert filtered.json()["total_revenue"] == pytest.approx(350.0)
 
 
-def test_daily_kpis_orders_and_top_categories(api_client: TestClient) -> None:
+def test_daily_kpis_orders_categories_geo_payments_and_lineage(
+    api_client: TestClient,
+) -> None:
     daily = api_client.get("/kpis/diario", params={"limit": 2})
     assert daily.status_code == 200
     assert daily.json()["count"] == 2
@@ -158,25 +174,40 @@ def test_daily_kpis_orders_and_top_categories(api_client: TestClient) -> None:
     assert cats.json()["count"] == 1
     assert cats.json()["items"][0]["category_name"] == "informatica_acessorios"
 
+    geo = api_client.get("/geografia/estados")
+    assert geo.status_code == 200
+    assert geo.json()["count"] == 3
+    assert geo.json()["items"][0]["state"] == "RJ"
+
+    payments = api_client.get("/pagos/resumen")
+    assert payments.status_code == 200
+    assert payments.json()["count"] == 3
+    assert sum(p["share_pct"] for p in payments.json()["items"]) == pytest.approx(
+        100.0, abs=0.1
+    )
+
+    arch = api_client.get("/warehouse/arquitectura")
+    assert arch.status_code == 200
+    arch_data = arch.json()
+    assert len(arch_data["bronze"]) == 1
+    assert len(arch_data["silver"]) == 1
+    assert len(arch_data["gold"]) == 3
+
 
 def test_api_error_handling_400_and_503(
     api_client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Formato de fecha invalido -> 400
     bad_fmt = api_client.get("/kpis/resumen", params={"start_date": "2025-99-01"})
     assert bad_fmt.status_code == 400
 
-    # Rango invertido -> 400
     inverted = api_client.get(
         "/kpis/diario", params={"start_date": "2025-10-10", "end_date": "2025-10-01"}
     )
     assert inverted.status_code == 400
 
-    # Estado no valido -> 400
     bad_status = api_client.get("/ordenes", params={"status": "inventado"})
     assert bad_status.status_code == 400
 
-    # Base DuckDB inexistente -> 503
     monkeypatch.setenv(ENV_DB_PATH, str(tmp_path / "no_existe.duckdb"))
     missing = api_client.get("/health")
     assert missing.status_code == 503
