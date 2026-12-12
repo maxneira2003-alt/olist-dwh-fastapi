@@ -1,0 +1,28 @@
+# Python y entorno virtual
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Datos locales y base DuckDB generada
+data/raw/*
+!data/raw/.gitkeep
+data/warehouse/*
+!data/warehouse/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Artefactos generados por dbt-core
+dbt_project/target/
+dbt_project/logs/
+dbt_project/dbt_packages/
+
+# IDEs y sistema
+.spyproject/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

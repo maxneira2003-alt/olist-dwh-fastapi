@@ -1,0 +1,93 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Dimension de clientes unicos con ciudad y estado (Capa Oro)."
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+      - name: customer_state
+        data_tests:
+          - not_null
+
+  - name: dim_products
+    description: "Dimension de productos con categoria normalizada y volumen (Capa Oro)."
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+      - name: product_category_name
+        data_tests:
+          - not_null
+
+  - name: fct_orders
+    description: "Tabla de hechos a nivel de orden con ingresos, flete, pago principal, resena y cumplimiento de entrega (Capa Oro)."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - delivered
+                  - shipped
+                  - canceled
+                  - unavailable
+                  - invoiced
+                  - processing
+                  - created
+                  - approved
+      - name: order_date
+        data_tests:
+          - not_null
+      - name: total_amount
+        data_tests:
+          - not_null
+      - name: is_late_delivery
+        data_tests:
+          - not_null
+
+  - name: mart_daily_kpis
+    description: "KPIs diarios de negocio agregados por fecha de compra (Capa Oro)."
+    columns:
+      - name: order_date
+        data_tests:
+          - unique
+          - not_null
+      - name: total_orders
+        data_tests:
+          - not_null
+      - name: total_revenue
+        data_tests:
+          - not_null
+
+  - name: mart_category_kpis
+    description: "Ranking analitico de categorias de producto por ingresos y volumen de items vendidos (Capa Oro)."
+    columns:
+      - name: category_name
+        data_tests:
+          - unique
+          - not_null
+      - name: items_sold
+        data_tests:
+          - not_null
+      - name: total_revenue
+        data_tests:
+          - not_null

@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw_olist
+    description: "Tablas crudas de Olist cargadas en la capa Bronce (esquema raw de DuckDB)."
+    schema: raw
+    tables:
+      - name: orders
+        description: "Ordenes de compra del e-commerce Olist."
+      - name: order_items
+        description: "Detalle de items por orden (precio, flete y vendedor)."
+      - name: customers
+        description: "Clientes asociados a cada orden y ubicacion geografica."
+      - name: products
+        description: "Catalogo de productos con categoria y dimensiones fisicas."
+      - name: payments
+        description: "Pagos registrados por orden, cuotas y medio de pago."
+      - name: reviews
+        description: "Resenas y calificaciones de satisfaccion de clientes."

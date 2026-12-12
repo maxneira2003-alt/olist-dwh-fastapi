@@ -1,0 +1,8 @@
+olist_dwh:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('OLIST_DWH_DB_PATH', 'data/warehouse/olist.duckdb') }}"
+      schema: main
+      threads: 4

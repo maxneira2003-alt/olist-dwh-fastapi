@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "Ordenes normalizadas y deduplicadas con fechas tipadas (Capa Plata)."
+    columns:
+      - name: order_id
+        description: "Identificador unico de la orden."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Identificador de cliente asociado a la orden."
+        data_tests:
+          - not_null
+      - name: order_status
+        description: "Estado normalizado de la orden."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - delivered
+                  - shipped
+                  - canceled
+                  - unavailable
+                  - invoiced
+                  - processing
+                  - created
+                  - approved
+      - name: order_date
+        description: "Fecha de compra (YYYY-MM-DD)."
+        data_tests:
+          - not_null
+
+  - name: stg_order_items
+    description: "Detalle limpio de items por orden (Capa Plata)."
+    columns:
+      - name: order_item_sk
+        description: "Llave subrogada unica (order_id-order_item_id)."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: product_id
+        data_tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Clientes deduplicados con ciudad y estado normalizados (Capa Plata)."
+    columns:
+      - name: customer_id
+        description: "Identificador de cliente por orden."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+      - name: customer_state
+        data_tests:
+          - not_null
+
+  - name: stg_products
+    description: "Catalogo de productos con categoria normalizada y dimensiones fisicas (Capa Plata)."
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+      - name: product_category_name
+        data_tests:
+          - not_null
+
+  - name: stg_payments
+    description: "Pagos por orden tipados y deduplicados (Capa Plata)."
+    columns:
+      - name: payment_sk
+        description: "Llave subrogada unica (order_id-payment_sequential)."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: payment_type
+        data_tests:
+          - not_null
+
+  - name: stg_reviews
+    description: "Resenas de clientes con calificacion entera 1-5 (Capa Plata)."
+    columns:
+      - name: review_sk
+        description: "Llave subrogada unica (review_id-order_id)."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: review_score
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
